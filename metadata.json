@@ -1,0 +1,6 @@
+{
+  "name": "우리가 만드는 박물관: AR 유물 도슨트",
+  "description": "학생들이 교과서 속 유물의 목소리이자 큐레이터가 되어 1인칭 해설을 녹음하거나 AI 음성으로 제작하고, AR 박물관을 퍼블리싱해 링크로 공유하는 모바일 웹 앱입니다.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "Museum": {
+      "title": "Museum",
+      "description": "A student-curated virtual AR artifact museum exhibition.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "curatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "schoolGrade": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "artifactCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "curatorName",
+        "title",
+        "subtitle",
+        "schoolGrade",
+        "isPublished",
+        "artifactCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Exhibit": {
+      "title": "Exhibit",
+      "description": "An individual historical artifact exhibit with student-authored 1st-person or curator docent script and voice settings.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "museumId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "artifactKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "era": {
+          "type": "string",
+          "enum": ["선사시대", "청동기·고조선", "삼국시대", "통일신라·고려"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "periodLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000
+        },
+        "voicePerspective": {
+          "type": "string",
+          "enum": ["artifact", "curator"]
+        },
+        "script": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "audioSource": {
+          "type": "string",
+          "enum": ["tts", "recording"]
+        },
+        "ttsVoice": {
+          "type": "string",
+          "enum": ["Kore", "Puck", "Zephyr", "Charon", "Fenrir"]
+        },
+        "ttsStyle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "recordedAudioBase64": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "recordedMimeType": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "displayOrder": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "museumId",
+        "ownerId",
+        "isPublished",
+        "artifactKey",
+        "era",
+        "name",
+        "periodLabel",
+        "imageUrl",
+        "voicePerspective",
+        "script",
+        "audioSource",
+        "ttsVoice",
+        "ttsStyle",
+        "recordedAudioBase64",
+        "recordedMimeType",
+        "displayOrder",
+        "updatedAt"
+      ]
+    },
+    "GuestbookNote": {
+      "title": "GuestbookNote",
+      "description": "A visitor appreciation note left on a published student museum.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "museumId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "museumPublished": {
+          "type": "boolean"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "favoriteArtifactName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "museumId",
+        "museumPublished",
+        "authorId",
+        "authorName",
+        "message",
+        "favoriteArtifactName",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/museums/{museumId}": {
+      "schema": { "$ref": "#/entities/Museum" },
+      "description": "Student-curated virtual AR artifact museums."
+    },
+    "/museums/{museumId}/exhibits/{exhibitId}": {
+      "schema": { "$ref": "#/entities/Exhibit" },
+      "description": "Curated artifact exhibits belonging to a museum."
+    },
+    "/museums/{museumId}/guestbook/{noteId}": {
+      "schema": { "$ref": "#/entities/GuestbookNote" },
+      "description": "Visitor notes for a published museum."
+    }
+  }
+}

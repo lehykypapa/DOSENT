@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidMuseum(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'curatorName', 'title', 'subtitle',
+          'schoolGrade', 'isPublished', 'artifactCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'curatorName', 'title', 'subtitle',
+          'schoolGrade', 'isPublished', 'artifactCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.curatorName is string && data.curatorName.size() >= 1 && data.curatorName.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.subtitle is string && data.subtitle.size() <= 180
+        && data.schoolGrade is string && data.schoolGrade.size() <= 40
+        && data.isPublished is bool
+        && data.artifactCount is int && data.artifactCount >= 1 && data.artifactCount <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExhibit(data, museumId) {
+      return data.keys().hasAll([
+          'id', 'museumId', 'ownerId', 'isPublished', 'artifactKey', 'era',
+          'name', 'periodLabel', 'imageUrl', 'voicePerspective', 'script',
+          'audioSource', 'ttsVoice', 'ttsStyle', 'recordedAudioBase64',
+          'recordedMimeType', 'displayOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'museumId', 'ownerId', 'isPublished', 'artifactKey', 'era',
+          'name', 'periodLabel', 'imageUrl', 'voicePerspective', 'script',
+          'audioSource', 'ttsVoice', 'ttsStyle', 'recordedAudioBase64',
+          'recordedMimeType', 'displayOrder', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.museumId) && data.museumId == museumId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.isPublished is bool
+        && data.artifactKey is string && data.artifactKey.size() >= 1 && data.artifactKey.size() <= 64
+        && data.era in ['선사시대', '청동기·고조선', '삼국시대', '통일신라·고려']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.periodLabel is string && data.periodLabel.size() >= 1 && data.periodLabel.size() <= 60
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 200000
+        && data.voicePerspective in ['artifact', 'curator']
+        && data.script is string && data.script.size() >= 1 && data.script.size() <= 1200
+        && data.audioSource in ['tts', 'recording']
+        && data.ttsVoice in ['Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir']
+        && data.ttsStyle is string && data.ttsStyle.size() <= 120
+        && data.recordedAudioBase64 is string && data.recordedAudioBase64.size() <= 350000
+        && data.recordedMimeType is string && data.recordedMimeType.size() <= 60
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuestbookNote(data, museumId) {
+      return data.keys().hasAll([
+          'id', 'museumId', 'museumPublished', 'authorId',
+          'authorName', 'message', 'favoriteArtifactName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'museumId', 'museumPublished', 'authorId',
+          'authorName', 'message', 'favoriteArtifactName', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.museumId) && data.museumId == museumId
+        && data.museumPublished is bool
+        && isValidId(data.authorId) && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+        && data.favoriteArtifactName is string && data.favoriteArtifactName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    match /museums/{museumId} {
+      allow get: if isValidId(museumId)
+        && (existing().isPublished == true || (isSignedIn() && existing().ownerId == request.auth.uid));
+
+      allow list: if resource.data.isPublished == true
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(museumId)
+        && isValidMuseum(incoming())
+        && incoming().id == museumId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(museumId)
+        && isValidMuseum(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'curatorName', 'schoolGrade', 'isPublished', 'artifactCount', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['isPublished', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(museumId)
+        && existing().ownerId == request.auth.uid;
+
+      match /exhibits/{exhibitId} {
+        allow get: if isValidId(museumId)
+          && isValidId(exhibitId)
+          && (existing().isPublished == true || (isSignedIn() && existing().ownerId == request.auth.uid));
+
+        allow list: if resource.data.isPublished == true
+          || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+        allow create: if isVerifiedUser()
+          && isValidId(museumId)
+          && isValidId(exhibitId)
+          && isValidExhibit(incoming(), museumId)
+          && incoming().id == exhibitId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/museums/$(museumId))
+          && get(/databases/$(database)/documents/museums/$(museumId)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerifiedUser()
+          && isValidId(museumId)
+          && isValidId(exhibitId)
+          && isValidExhibit(incoming(), museumId)
+          && existing().ownerId == request.auth.uid
+          && incoming().id == existing().id
+          && incoming().museumId == existing().museumId
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'isPublished', 'era', 'name', 'periodLabel', 'imageUrl',
+            'voicePerspective', 'script', 'audioSource',
+            'ttsVoice', 'ttsStyle', 'recordedAudioBase64', 'recordedMimeType',
+            'displayOrder', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/museums/$(museumId))
+          && get(/databases/$(database)/documents/museums/$(museumId)).data.ownerId == request.auth.uid;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(museumId)
+          && isValidId(exhibitId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      match /guestbook/{noteId} {
+        allow get: if isValidId(museumId)
+          && isValidId(noteId)
+          && existing().museumPublished == true;
+
+        allow list: if resource.data.museumPublished == true;
+
+        allow create: if isVerifiedUser()
+          && isValidId(museumId)
+          && isValidId(noteId)
+          && isValidGuestbookNote(incoming(), museumId)
+          && incoming().id == noteId
+          && incoming().createdAt == request.time
+          && incoming().museumPublished == true
+          && exists(/databases/$(database)/documents/museums/$(museumId))
+          && get(/databases/$(database)/documents/museums/$(museumId)).data.isPublished == true;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(museumId)
+          && isValidId(noteId)
+          && (
+            existing().authorId == request.auth.uid
+            || get(/databases/$(database)/documents/museums/$(museumId)).data.ownerId == request.auth.uid
+          );
+      }
+    }
+  }
+}
